@@ -1,3 +1,13 @@
+## [5.0.0](https://github.com/pynickle/Better-Item-Frames-MultiLoader/compare/v4.0.1...v5.0.0) (2026-10-25)
+
+### ⚠ BREAKING CHANGES
+
+* port to 26.2
+
+### ✨ Features
+
+* port to 26.2 ([74685a0](https://github.com/pynickle/Better-Item-Frames-MultiLoader/commit/74685a077e39fb90d4832500d2da7f92c799cf07))
+
 ## [4.0.1](https://github.com/pynickle/Better-Item-Frames-MultiLoader/compare/v4.0.0...v4.0.1) (2026-04-03)
 
 ### 🐛 Bug Fixes
