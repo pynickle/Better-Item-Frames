@@ -10,14 +10,17 @@ import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 
-public class Utils {
+public final class Utils {
+    private Utils() {
+    }
+
     public static void handleInvisibility(AbstractThrownPotion thrownPotion, Iterable<MobEffectInstance> effects) {
-        effects.forEach(
-        effect -> {
+        for (MobEffectInstance effect : effects) {
             if (effect.is(MobEffects.INVISIBILITY)) {
                 setInvisibility(thrownPotion, true);
+                return;
             }
-        });
+        }
     }
 
     public static void setInvisibility(AbstractThrownPotion thrownPotion, boolean invisibility) {
@@ -25,16 +28,22 @@ public class Utils {
         List<ItemFrame> itemFrames = thrownPotion.level().getEntitiesOfClass(ItemFrame.class, checkBox);
         for (ItemFrame frame : itemFrames) {
             ICustomItemFrame itemFrame = (ICustomItemFrame) frame;
-            if (invisibility != itemFrame.better_item_frames$getIsInvisible())
+            if (invisibility != itemFrame.better_item_frames$getIsInvisible()) {
                 itemFrame.better_item_frames$setIsInvisible(invisibility);
+            }
         }
     }
 
+    public static AABB inflateForRange(AABB baseBox, BIFConfig.SplashPotionRange range) {
+        BIFConfig.SplashPotionRange effectiveRange = range != null ? range : BIFConfig.SplashPotionRange.VANILLA;
+        return baseBox.inflate(
+                effectiveRange.horizontalInflation(),
+                effectiveRange.verticalInflation(),
+                effectiveRange.horizontalInflation()
+        );
+    }
+
     private static AABB getBoundingBox(AbstractThrownPotion thrownPotion) {
-        if(BIFConfig.getInstance().getSplashPotionRange() == BIFConfig.SplashPotionRange.HALF) {
-            return thrownPotion.getBoundingBox().inflate(2.0D, 1.0D, 2.0D);
-        } else {
-            return thrownPotion.getBoundingBox().inflate(4.0D, 2.0D, 4.0D);
-        }
+        return inflateForRange(thrownPotion.getBoundingBox(), BIFConfig.getInstance().getSplashPotionRange());
     }
 }

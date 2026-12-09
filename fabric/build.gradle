@@ -17,14 +17,6 @@ configurations {
     developmentFabric.extendsFrom common
 }
 
-repositories {
-    maven {
-        // Mod Menu
-        name = "Terraformers"
-        url = "https://maven.terraformersmc.com/"
-    }
-}
-
 dependencies {
     minecraft "com.mojang:minecraft:${rootProject.architectury.minecraft}"
 
@@ -57,6 +49,6 @@ shadowJar {
 
     configurations = [project.configurations.shadowCommon]
     archiveClassifier = null
-    from rootProject.file("LICENSE.md")
+    from rootProject.file("LICENSE")
 }
 

@@ -10,6 +10,9 @@ dependencies {
     minecraft "com.mojang:minecraft:${rootProject.architectury.minecraft}"
 
     implementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
 }
 
 architectury {
@@ -43,4 +46,8 @@ configurations {
         outgoing.artifacts.clear()
         outgoing.artifact(shadowJar)
     }
+}
+
+test {
+    useJUnitPlatform()
 }

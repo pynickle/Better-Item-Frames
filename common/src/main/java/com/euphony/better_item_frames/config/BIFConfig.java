@@ -1,83 +1,107 @@
 package com.euphony.better_item_frames.config;
 
-import net.minecraft.client.Minecraft;
+import com.euphony.better_item_frames.BetterItemFrames;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class BIFConfig {
-    private static BIFConfig instance;
+    private static volatile BIFConfig instance;
+    private static volatile Path defaultConfigDir = Path.of("config");
+
     private static final String CONFIG_FILE_NAME = "better_item_frames-config.toml";
     private static final String SPLASH_POTION_RANGE_KEY = "splash_potion_range";
-    private static final Pattern SPLASH_POTION_RANGE_PATTERN = Pattern.compile("^\\s*" + SPLASH_POTION_RANGE_KEY + "\\s*=\\s*\"([^\"]*)\"\\s*(?:#.*)?$");
+    private static final Pattern SPLASH_POTION_RANGE_ASSIGNMENT_PATTERN =
+            Pattern.compile("^\\s*" + SPLASH_POTION_RANGE_KEY + "\\s*=\\s*(.*?)\\s*(?:#.*)?$");
     private static final Pattern SECTION_PATTERN = Pattern.compile("^\\s*\\[([^\\]]+)]\\s*(?:#.*)?$");
 
+    private final Path configDir;
     private Path configPath;
     private SplashPotionRange splashPotionRange = SplashPotionRange.VANILLA;
 
-    // 配置选项枚举
     public enum SplashPotionRange {
-        VANILLA("vanilla"),
-        HALF("half");
+        VANILLA("vanilla", 4.0D, 2.0D),
+        HALF("half", 2.0D, 1.0D);
 
         private final String value;
+        private final double horizontalInflation;
+        private final double verticalInflation;
 
-        SplashPotionRange(String value) {
+        SplashPotionRange(String value, double horizontalInflation, double verticalInflation) {
             this.value = value;
+            this.horizontalInflation = horizontalInflation;
+            this.verticalInflation = verticalInflation;
         }
 
         public String getValue() {
             return value;
         }
 
+        public double horizontalInflation() {
+            return horizontalInflation;
+        }
+
+        public double verticalInflation() {
+            return verticalInflation;
+        }
+
         public static SplashPotionRange fromString(String value) {
+            if (value == null) {
+                return VANILLA;
+            }
+            String normalized = value.trim().toLowerCase(Locale.ROOT);
             for (SplashPotionRange range : values()) {
-                if (range.getValue().equals(value)) {
+                if (range.getValue().equals(normalized)) {
                     return range;
                 }
             }
-            return VANILLA; // 默认值
+            return VANILLA;
         }
     }
 
-    private BIFConfig() {
+    public BIFConfig(Path configDir) {
+        this.configDir = Objects.requireNonNull(configDir, "configDir");
         load();
     }
 
-    public static BIFConfig getInstance() {
-        if (instance == null) {
-            instance = new BIFConfig();
-            instance.load();
-        }
-        return instance;
+    public static synchronized void init(Path configDir) {
+        defaultConfigDir = Objects.requireNonNull(configDir, "configDir");
+        instance = new BIFConfig(defaultConfigDir);
     }
 
-    /**
-     * 获取配置文件路径
-     */
+    public static BIFConfig getInstance() {
+        BIFConfig current = instance;
+        if (current == null) {
+            synchronized (BIFConfig.class) {
+                current = instance;
+                if (current == null) {
+                    current = new BIFConfig(defaultConfigDir);
+                    instance = current;
+                }
+            }
+        }
+        return current;
+    }
+
     private Path getConfigFile() {
-        Path gameDir = Minecraft.getInstance().gameDirectory.toPath();
-        Path configDir = gameDir.resolve("config");
         try {
             Files.createDirectories(configDir);
         } catch (IOException e) {
-            System.err.println("Failed to create config directory: " + e.getMessage());
+            BetterItemFrames.LOGGER.error("Failed to create config directory {}", configDir, e);
         }
         return configDir.resolve(CONFIG_FILE_NAME);
     }
 
-    /**
-     * 加载配置文件
-     */
     public void load() {
         configPath = getConfigFile();
 
-        // 创建默认配置文件（如果不存在）
         if (!Files.exists(configPath)) {
             createDefaultConfig(configPath);
             splashPotionRange = SplashPotionRange.VANILLA;
@@ -92,66 +116,33 @@ public class BIFConfig {
         }
     }
 
-    /**
-     * 创建默认配置文件
-     */
-    private void createDefaultConfig(Path configPath) {
+    private void createDefaultConfig(Path path) {
         try {
-            String defaultConfig = """
-                # Better Item Frames Mod Configuration File
-                # This file uses TOML format and supports comments
-                
-                [gameplay]
-                # Splash potion range configuration
-                # Controls the range of splash potions when thrown
-                # Available options:
-                #   "vanilla" - Vanilla range: Use the original Minecraft splash potion range
-                #   "half"    - Half range: Reduce the splash potion range to half of vanilla
-                # Default value: "vanilla"
-                splash_potion_range = "vanilla"
-                """;
-
-            Files.writeString(configPath, defaultConfig);
-
+            Files.writeString(path, defaultConfigTemplate(SplashPotionRange.VANILLA));
         } catch (IOException e) {
-            System.err.println("Failed to create default BetterItemFrames config: " + e.getMessage());
+            BetterItemFrames.LOGGER.error("Failed to create default BetterItemFrames config at {}", path, e);
         }
     }
 
-    /**
-     * 确保默认配置值存在
-     */
     private void ensureDefaults() {
         if (splashPotionRange == null) {
             splashPotionRange = SplashPotionRange.VANILLA;
         }
     }
 
-    /**
-     * 获取喷溅药水范围
-     */
     public SplashPotionRange getSplashPotionRange() {
         return splashPotionRange;
     }
 
-    /**
-     * 设置喷溅药水范围
-     */
     public void setSplashPotionRange(SplashPotionRange range) {
         splashPotionRange = range != null ? range : SplashPotionRange.VANILLA;
         save();
     }
 
-    /**
-     * 重新加载配置文件
-     */
     public void reload() {
         load();
     }
 
-    /**
-     * 手动保存配置文件
-     */
     public void save() {
         if (configPath == null) {
             configPath = getConfigFile();
@@ -165,13 +156,10 @@ public class BIFConfig {
             List<String> existingLines = Files.readAllLines(configPath);
             Files.writeString(configPath, buildConfigContent(existingLines));
         } catch (IOException e) {
-            System.err.println("Failed to save BetterItemFrames config: " + e.getMessage());
+            BetterItemFrames.LOGGER.error("Failed to save BetterItemFrames config at {}", configPath, e);
         }
     }
 
-    /**
-     * 关闭配置文件
-     */
     public void close() {
     }
 
@@ -199,38 +187,42 @@ public class BIFConfig {
                     continue;
                 }
 
-                Matcher matcher = SPLASH_POTION_RANGE_PATTERN.matcher(line);
+                Matcher matcher = SPLASH_POTION_RANGE_ASSIGNMENT_PATTERN.matcher(line);
                 if (matcher.matches()) {
                     hasSplashPotionRange = true;
-                    SplashPotionRange parsedRange = SplashPotionRange.fromString(matcher.group(1));
-                    boolean hasValidSplashPotionRange = parsedRange.getValue().equals(matcher.group(1));
-                    return new LoadedConfigState(parsedRange, !hasGameplaySection || !hasValidSplashPotionRange);
+                    String rawToken = matcher.group(1).trim();
+                    boolean doubleQuoted = rawToken.length() >= 2
+                            && rawToken.startsWith("\"")
+                            && rawToken.endsWith("\"");
+                    String unquoted = stripQuotes(rawToken);
+                    SplashPotionRange parsedRange = SplashPotionRange.fromString(unquoted);
+                    boolean exactCanonicalValue = doubleQuoted && parsedRange.getValue().equals(unquoted);
+                    return new LoadedConfigState(parsedRange, !exactCanonicalValue);
                 }
             }
 
             return new LoadedConfigState(SplashPotionRange.VANILLA, !hasGameplaySection || !hasSplashPotionRange);
         } catch (IOException e) {
-            System.err.println("Failed to load BetterItemFrames config: " + e.getMessage());
+            BetterItemFrames.LOGGER.error("Failed to load BetterItemFrames config from {}", path, e);
         }
 
         return new LoadedConfigState(SplashPotionRange.VANILLA, false);
     }
 
+    private static String stripQuotes(String rawToken) {
+        if (rawToken.length() >= 2) {
+            char first = rawToken.charAt(0);
+            char last = rawToken.charAt(rawToken.length() - 1);
+            if ((first == '"' && last == '"') || (first == '\'' && last == '\'')) {
+                return rawToken.substring(1, rawToken.length() - 1);
+            }
+        }
+        return rawToken;
+    }
+
     private String buildConfigContent(List<String> existingLines) {
         if (existingLines.isEmpty()) {
-            return """
-                    # Better Item Frames Mod Configuration File
-                    # This file uses TOML format and supports comments
-                    
-                    [gameplay]
-                    # Splash potion range configuration
-                    # Controls the range of splash potions when thrown
-                    # Available options:
-                    #   \"vanilla\" - Vanilla range: Use the original Minecraft splash potion range
-                    #   \"half\"    - Half range: Reduce the splash potion range to half of vanilla
-                    # Default value: \"vanilla\"
-                    splash_potion_range = "%s"
-                    """.formatted(splashPotionRange.getValue());
+            return defaultConfigTemplate(splashPotionRange);
         }
 
         List<String> updatedLines = new ArrayList<>();
@@ -256,10 +248,12 @@ public class BIFConfig {
             }
 
             if (inGameplaySection) {
-                Matcher matcher = SPLASH_POTION_RANGE_PATTERN.matcher(line);
+                Matcher matcher = SPLASH_POTION_RANGE_ASSIGNMENT_PATTERN.matcher(line);
                 if (matcher.matches()) {
-                    updatedLines.add(buildSplashPotionRangeLine());
-                    hasSplashPotionRange = true;
+                    if (!hasSplashPotionRange) {
+                        updatedLines.add(buildSplashPotionRangeLine());
+                        hasSplashPotionRange = true;
+                    }
                     continue;
                 }
             }
@@ -269,7 +263,6 @@ public class BIFConfig {
 
         if (inGameplaySection && !hasSplashPotionRange) {
             updatedLines.add(buildSplashPotionRangeLine());
-            hasSplashPotionRange = true;
         }
 
         if (!hasGameplaySection) {
@@ -281,6 +274,22 @@ public class BIFConfig {
         }
 
         return String.join(System.lineSeparator(), updatedLines) + System.lineSeparator();
+    }
+
+    private static String defaultConfigTemplate(SplashPotionRange range) {
+        return """
+                # Better Item Frames Mod Configuration File
+                # This file uses TOML format and supports comments
+
+                [gameplay]
+                # Splash potion range configuration
+                # Controls the range of splash potions when thrown
+                # Available options:
+                #   "vanilla" - Vanilla range: Use the original Minecraft splash potion range
+                #   "half"    - Half range: Reduce the splash potion range to half of vanilla
+                # Default value: "vanilla"
+                splash_potion_range = "%s"
+                """.formatted(range.getValue());
     }
 
     private String buildSplashPotionRangeLine() {

@@ -11,7 +11,6 @@
     "homepage": ""
   },
   "license": "MIT",
-  "icon": "assets/better_item_frames/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [
@@ -25,11 +24,8 @@
     "better_item_frames.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.18",
-    "minecraft": "~26.2",
-    "java": ">=21"
-  },
-  "suggests": {
-    "another-mod": "*"
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25"
   }
 }

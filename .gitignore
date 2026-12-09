@@ -117,5 +117,29 @@ runs/
 
 # Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar
+/.vscode/
+/common/src/generated/resources/.cache/
+/.architectury-transformer/
 
 node_modules/
+
+.omc/
+.omx/
+
+.codegraph/
+
+/.agents/
+/.claude/
+/.codex/
+/.grok/
+/.stepcode/
+/.dsh/
+
+skills-lock.json
+
+opencode.jsonc
+.mcp.json
+
+AGENTS.md
+CLAUDE.md
+AUDIT_*.md

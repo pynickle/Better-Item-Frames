@@ -1,7 +1,6 @@
 package com.euphony.better_item_frames.mixin;
 
 import com.euphony.better_item_frames.api.ICustomItemFrame;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -30,25 +29,22 @@ public abstract class ItemFrameMixin extends HangingEntity implements ICustomIte
     }
 
     @Inject(method = "setItem(Lnet/minecraft/world/item/ItemStack;Z)V", at = @At("TAIL"))
-    private void setHeldItem(ItemStack value, boolean update, CallbackInfo ci) {
-        if (this.better_item_frames$isInvisible)
-            ((ItemFrame) (Object) this).setInvisible(true);
-        else
-            ((ItemFrame) (Object) this).setInvisible(false);
+    private void better_item_frames$setHeldItem(ItemStack value, boolean update, CallbackInfo ci) {
+        ((ItemFrame) (Object) this).setInvisible(this.better_item_frames$isInvisible);
     }
 
     @Inject(method = "removeFramedMap", at = @At("TAIL"))
-    private void removeFromFrameMixin(ItemStack stack, CallbackInfo ci) {
+    private void better_item_frames$removeFromFrame(ItemStack stack, CallbackInfo ci) {
         ((ItemFrame) (Object) this).setInvisible(false);
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-    private void addAdditionalSaveDataInject(ValueOutput valueOutput, CallbackInfo ci) {
+    private void better_item_frames$addAdditionalSaveData(ValueOutput valueOutput, CallbackInfo ci) {
         valueOutput.putBoolean("isInvisible", this.better_item_frames$isInvisible);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-    private void readAdditionalSaveDataInject(ValueInput valueInput, CallbackInfo ci) {
+    private void better_item_frames$readAdditionalSaveData(ValueInput valueInput, CallbackInfo ci) {
         this.better_item_frames$isInvisible = valueInput.getBooleanOr("isInvisible", false);
     }
 
@@ -60,7 +56,7 @@ public abstract class ItemFrameMixin extends HangingEntity implements ICustomIte
     @Override
     public void better_item_frames$setIsInvisible(boolean isInvisible) {
         this.better_item_frames$isInvisible = isInvisible;
-        if(!this.getItem().isEmpty()) {
+        if (!this.getItem().isEmpty()) {
             setItem(this.getItem());
         }
     }
