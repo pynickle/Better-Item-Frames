@@ -11,19 +11,19 @@ authors = "ENC_Euphony"
 description = '''
 Make better invisible item frames in survival
 '''
-#logoFile = ""
+#iconFile = ""
 
 [[dependencies.better_item_frames]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.3,)"
+versionRange = "[26.4-beta,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.better_item_frames]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.3,27)"
+versionRange = "[26.4,27)"
 ordering = "NONE"
 side = "BOTH"
 

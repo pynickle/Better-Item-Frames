@@ -8,7 +8,7 @@
     "ENC_Euphony"
   ],
   "contact": {
-    "homepage": ""
+    "homepage": "https://modrinth.com/mod/better-invisible-item-frames"
   },
   "license": "MIT",
   "environment": "*",
@@ -24,8 +24,8 @@
     "better_item_frames.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.19.5",
-    "minecraft": "~26.3",
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
     "java": ">=25"
   }
 }
